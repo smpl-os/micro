@@ -29,6 +29,15 @@ build-quick:
 build-dbg:
 	CGO_ENABLED=$(CGO_ENABLED) go build -trimpath -ldflags "$(ADDITIONAL_GO_LINKER_FLAGS) $(DEBUGVAR)" ./cmd/micro
 
+# smplOS release build: max startup speed, static binary, stripped
+# - CGO_ENABLED=0: fully static (no libc dependency, no dynamic linker overhead)
+# - -s -w: strip symbol table + DWARF (smaller binary = faster cold start)
+# - -trimpath: reproducible build (no local paths in binary)
+# - GOAMD64=v3: target Haswell+ (AVX2/BMI2) — covers all x86_64 CPUs since 2013
+build-release:
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v3 \
+	go build -trimpath -ldflags "-s -w $(GOVARS)" ./cmd/micro
+
 build-tags: fetch-tags build
 
 build-all: build

@@ -1,22 +1,18 @@
 name: Release builds
 on:
   workflow_dispatch: # Allows manual trigger
-  # push:
-  #   tags:
-  #     - 'v*.*.*' # automatically react on semantic versioned tags
+  push:
+    tags:
+      - 'v*.*.*' # automatically react on semantic versioned tags
 jobs:
   release:
-    strategy:
-      matrix:
-        go-version: [1.23.x]
-        os: [ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
-    - name: Setup
+    - name: Setup Go
       uses: actions/setup-go@v5
       with:
-        go-version: ${{ matrix.go-version }}
-        cache: false
+        go-version: '1.23.x'
+        cache: true
 
     - name: Checkout
       uses: actions/checkout@v4
@@ -24,8 +20,19 @@ jobs:
         fetch-depth: 0
         fetch-tags: true
 
-    - name: Build
-      run: tools/cross-compile.sh
+    - name: Build (optimized for smplOS)
+      run: |
+        make generate
+        make build-release
+        VERSION="$(go run tools/build-version.go)"
+        mkdir -p "micro-$VERSION"
+        cp micro LICENSE README.md LICENSE-THIRD-PARTY \
+           assets/packaging/micro.1 assets/packaging/micro.desktop \
+           "micro-$VERSION/"
+        tar -czf "micro-$VERSION-linux64.tar.gz" "micro-$VERSION"
+        sha256sum "micro-$VERSION-linux64.tar.gz" > "micro-$VERSION-linux64.tar.gz.sha"
+        mkdir -p binaries
+        mv "micro-$VERSION-linux64.tar.gz" "micro-$VERSION-linux64.tar.gz.sha" binaries/
 
     - name: Publish
       uses: softprops/action-gh-release@v2
