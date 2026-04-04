@@ -3,6 +3,17 @@ on:
   workflow_dispatch: # Allows manual trigger
   schedule:
     - cron: '0 0 * * *'
+
+# Required for rickstaa/action-create-tag to push the tag and
+# softprops/action-gh-release to create/update the GitHub release.
+permissions:
+  contents: write
+
+env:
+  # Opt into Node.js 24 now — Node.js 20 actions are deprecated and will
+  # stop working on June 2, 2026 when Node.js 24 becomes the default.
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   nightly:
     strategy:
